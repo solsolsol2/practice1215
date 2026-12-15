@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>쉬었茶 고객 여정 지도</title>
+<style>
+  /* 16:9 한 장(1600×900)을 화면 너비에 맞춰 줄이고 늘린다 */
+  :root {
+    --bg: #e9e7e0; --slide: #f8f7f2; --paper: #ffffff; --soft: #f3f2ec; --ink: #262826; --muted: #676a65;
+    --line: #d8d6cc; --grid: #e2e0d7; --grid2: #ecebe4; --dash: #9a9c96;
+    --red: #c0392b; --red-bg: #fdecea; --red-soft: #fff6f4; --red-strong: #8e1f14; --on-red: #ffffff;
+    --jin: #4f7a3a; --kwon: #2f6f9f; --moon: #b05a2a;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg: #111210; --slide: #1b1c19; --paper: #242622; --soft: #20221e; --ink: #ecebe5; --muted: #a3a59e;
+    --line: #3b3d38; --grid: #34362f; --grid2: #2a2c27; --dash: #7d7f79;
+    --red: #ef7b6c; --red-bg: #3a1f1b; --red-soft: #2a1c19; --red-strong: #ff9f92; --on-red: #1a0d0b;
+    --jin: #8cbf6e; --kwon: #6fb0e0; --moon: #e59a68; color-scheme: dark; } }
+  :root[data-theme="dark"] {
+    --bg: #111210; --slide: #1b1c19; --paper: #242622; --soft: #20221e; --ink: #ecebe5; --muted: #a3a59e;
+    --line: #3b3d38; --grid: #34362f; --grid2: #2a2c27; --dash: #7d7f79;
+    --red: #ef7b6c; --red-bg: #3a1f1b; --red-soft: #2a1c19; --red-strong: #ff9f92; --on-red: #1a0d0b;
+    --jin: #8cbf6e; --kwon: #6fb0e0; --moon: #e59a68; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--ink); margin: 0;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    line-height: 1.45; word-break: keep-all;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 16px;
+  }
+  .frame { width: 100%; max-width: 1600px; margin: 0 auto; aspect-ratio: 16 / 9; position: relative; overflow: hidden; border-radius: 10px; box-shadow: 0 2px 14px rgba(0,0,0,.12); }
+  .slide {
+    position: absolute; left: 0; top: 0; width: 1600px; height: 900px;
+    transform-origin: 0 0; transform: scale(var(--s, 1));
+    background: var(--slide); padding: 30px 40px 22px;
+    display: grid; grid-template-rows: auto auto auto auto auto auto 1fr auto; gap: 0;
+    font-size: 13px;
+  }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 12.5px; margin: 0; }
+  .legend { display: flex; gap: 16px; color: var(--muted); font-size: 12px; padding: 6px 0 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 20px; height: 0; border-top: 3px solid; display: inline-block; }
+  .sw.dash { border-top-style: dashed; }
+  .box-sample { width: 16px; height: 11px; border: 1.5px solid var(--ink); display: inline-block; background: var(--paper); border-radius: 3px; }
+  .box-sample.dot { border-style: dotted; }
+  .box-sample.red2 { border: 2.5px solid var(--red-strong); background: var(--red-bg); }
+  .box-sample.red { border-color: var(--red); background: var(--red-soft); }
+
+  .label { margin: 12px 0 6px; font-weight: 700; font-size: 13.5px; display: flex; align-items: baseline; gap: 8px; }
+  .label::before { content: ""; width: 4px; height: 14px; background: var(--ink); border-radius: 2px; align-self: center; }
+  .label small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+  .row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+
+  .stage { background: var(--paper); border: 1.5px solid var(--ink); border-radius: 9px; padding: 9px 10px; display: flex; flex-direction: column; gap: 5px; height: 196px; }
+  .stage.unknown { border-style: dotted; border-width: 2px; background: var(--soft); }
+  .stage .top-line { display: flex; align-items: center; gap: 7px; }
+  .stage .n { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: none; }
+  .stage.unknown .n { background: transparent; color: var(--muted); border: 2px dotted var(--muted); }
+  .stage h2 { margin: 0; font-size: 15px; }
+  .stage .k { font-size: 10.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
+  .stage p { margin: 0; font-size: 12.5px; }
+  .stage .where { font-size: 11.5px; color: var(--ink); }
+  .note { margin-top: auto; padding: 3px 6px; border: 1.5px dotted var(--muted); border-radius: 5px; color: var(--muted); font-size: 10.5px; }
+  .imag { color: var(--muted); }
+
+  .mood { background: var(--paper); border: 1px solid var(--line); border-radius: 9px; }
+  .mood svg { display: block; width: 100%; height: 104px; }
+  .moodtxt { margin-top: 5px; }
+  .moodtxt .cell { display: flex; flex-direction: column; gap: 1px; font-size: 11.5px; padding: 3px 4px; }
+  .moodtxt .who { display: flex; align-items: center; gap: 5px; }
+  .moodtxt .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .moodtxt .nm { color: var(--muted); width: 3.2em; flex: none; }
+  .moodtxt .v { font-weight: 700; }
+  .moodtxt .v.good { color: var(--jin); }
+  .moodtxt .v.bad { color: var(--red); }
+  .moodtxt .v.none { color: var(--muted); font-weight: 400; }
+
+  .pains { display: flex; flex-direction: column; gap: 7px; }
+  .pain { background: var(--red-soft); border: 1.5px solid var(--red); border-radius: 8px; padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; }
+  .pain.is-top { background: var(--red-bg); border: 2.5px solid var(--red-strong); }
+  .pain .head { display: flex; align-items: center; justify-content: space-between; }
+  .pain .pid { font-weight: 700; color: var(--red-strong); font-size: 12px; }
+  .pain .txt { font-weight: 600; font-size: 12.5px; line-height: 1.4; }
+  .pain.is-top .txt { font-size: 13.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { font-size: 11px; border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 0 7px; font-variant-numeric: tabular-nums; }
+  .chip b { color: var(--red-strong); }
+  .pain .refs { font-size: 10.5px; color: var(--muted); }
+  .empty { color: var(--muted); font-size: 12px; padding: 8px; border: 1.5px dashed var(--line); border-radius: 8px; text-align: center; }
+  .badge { display: inline-block; background: var(--red-strong); color: var(--on-red); border-radius: 999px; padding: 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; }
+
+  .top3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-self: end; }
+  .t3 { background: var(--paper); border: 2px solid var(--red-strong); border-radius: 9px; padding: 10px 14px; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 3px; align-items: center; }
+  .t3 .big { grid-row: span 3; text-align: center; padding-right: 14px; border-right: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .t3 .big b { display: block; font-size: 26px; line-height: 1.1; color: var(--red-strong); }
+  .t3 .big span { font-size: 11px; color: var(--muted); }
+  .t3 .head { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--muted); }
+  .t3 h3 { margin: 0; font-size: 15px; line-height: 1.35; }
+  .t3 q { color: var(--muted); font-size: 11.5px; }
+
+  footer { color: var(--muted); font-size: 10.5px; padding-top: 10px; display: flex; gap: 18px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<div class="frame" id="frame">
+<div class="slide" id="slide">
+
+  <div>
+    <header>
+      <h1>걷다가 쉬어 가는 고객 여정 지도 — 쉬었茶 가랑께</h1>
+      <p class="sub">팀 <code>journey/journey.md</code> · <code>journey/pain-top3.md</code> · 2026-11-25 팀 의견 반영</p>
+    </header>
+    <div class="legend">
+      <span><i class="box-sample"></i> 단계 (리뷰로 확인)</span>
+      <span><i class="box-sample dot"></i> 확인 못 함 · (상상)</span>
+      <span><i class="box-sample red2"></i> Top 3 불편한 점</span>
+      <span><i class="box-sample red"></i> 그 밖의 불편한 점</span>
+      <span><i class="sw" style="border-color:var(--jin)"></i> 진솔</span>
+      <span><i class="sw" style="border-color:var(--kwon)"></i> 권성윤</span>
+      <span><i class="sw" style="border-color:var(--moon)"></i> 문화평</span>
+      <span><i class="sw dash" style="border-color:var(--dash)"></i> 확인 못 함 구간</span>
+    </div>
+  </div>
+
+  <div class="label">단계</div>
+  <div class="row" id="stages"></div>
+
+  <div class="label">기분 <small>위 = 좋음 · 가운데 = 보통 · 아래 = 나쁨 — 2. 가는 길(산길)에서 가장 낮고, 3~4. 둘러보기·쉬기에서는 세 사람 모두 좋음</small></div>
+  <div class="mood"><svg id="mood" role="img" aria-label="세 사람의 단계별 기분 선 그래프"></svg></div>
+  <div class="row moodtxt" id="moodtxt"></div>
+
+  <div>
+    <div class="label">불편한 점 <small>리뷰 = 빈도 · 괄호 = 글·영상 수(더하지 않음) · P번호는 journey.md 그대로</small></div>
+    <div class="row" id="pains"></div>
+  </div>
+
+  <div class="top3" id="top3" aria-label="Top 3 불편한 점"></div>
+</div>
+</div>
+
+<script>
+(function () {
+  // ---------- 16:9 맞추기 ----------
+  var frame = document.getElementById("frame"), slide = document.getElementById("slide");
+  function fit() { slide.style.setProperty("--s", frame.clientWidth / 1600); }
+  fit(); window.addEventListener("resize", fit);
+
+  // ---------- 단계 ----------
+  var stages = [
+    { n: "0", name: "알기 전", unknown: true, doing: "일상에 지쳐 쉴 곳을 찾는다",
+      where: "집 · 회사", whereImag: true, note: "확인 못 함: 어디서 무엇을 찾는지" },
+    { n: "1", name: "알게 됨", doing: "증심사 · 무등산 길을 걷다가 미술관을 처음 본다",
+      where: "증심사 가는 길, 증심사·약사사 갈림길", note: "확인 못 함: SNS를 보고 왔다는 리뷰 0건" },
+    { n: "2", name: "가는 길", doing: "주차장 · 초입에서 산길을 20분쯤 걸어 오른다",
+      where: "증심사 지구 공영주차장, 국립공원 산길, 차량 통제 지점, 미술관 직원(차량 등록 전화 #108)" },
+    { n: "3", name: "둘러보기", doing: "전시실에서 수묵화를 본다",
+      where: "의재미술관 전시실, 해설사 · 전시장 직원" },
+    { n: "4", name: "쉬기·마시기", doing: "차세트(춘설차 + 춘설빵)로 숨을 고른다",
+      where: "휴게실(작은 찻집), 차세트 입장권, 찻집 직원" },
+    { n: "5", name: "체험하기", unknown: true, doing: "행사 프로그램에 참여한다",
+      where: "의재정원 · 춘설차밭 · 삼애헌, 해설사 · 걷기 가이드", whereImag: true, note: "확인 못 함: 행사가 아직 열리지 않음" },
+    { n: "6", name: "사기", doing: "내려가기 전 기념품샵을 둘러본다",
+      where: "기념품샵(엽서 · 춘설차빵세트 · 도자기잔), 스마트스토어", note: "확인 못 함: 현장에서 티백을 샀는지" },
+    { n: "7", name: "다녀온 뒤", doing: "리뷰를 남기고, 지인에게 이야기한다",
+      where: "구글 · 네이버 · 카카오맵 리뷰, 지인" }
+  ];
+  var sEl = document.getElementById("stages");
+  stages.forEach(function (s) {
+    var d = document.createElement("div");
+    d.className = "stage" + (s.unknown ? " unknown" : "");
+    d.innerHTML =
+      '<div class="top-line"><span class="n">' + s.n + '</span><h2>' + s.name + '</h2></div>' +
+      '<div><div class="k">고객이 하는 일</div><p>' + s.doing + '</p></div>' +
+      '<div><div class="k">만나는 곳</div><p class="where">' + s.where + (s.whereImag ? ' <span class="imag">(상상)</span>' : '') + '</p></div>' +
+      (s.note ? '<div class="note">' + s.note + '</div>' : '');
+    sEl.appendChild(d);
+  });
+
+  // ---------- 기분 선 ----------
+  // 2 = 좋음, 1 = 보통, 0 = 나쁨, null = 확인 못 함 / 그 단계 없음. [0,1] = 나쁨 → 보통
+  var W = 1520, H = 104, GAP = 10, COL = (W - GAP * 7) / 8;
+  var top = 16, bottom = 88;
+  function x(i) { return i * (COL + GAP) + COL / 2; }
+  function y(v) { return bottom - (bottom - top) * v / 2; }
+  var people = [
+    { color: "var(--jin)", off: -4, v: [0, 1, [0, 1], 2, 2, null, 1, null] },
+    { color: "var(--kwon)", off: 0, v: [0, 1, 1, 2, 2, null, 1, null] },
+    { color: "var(--moon)", off: 4, v: [null, null, 0, 2, 2, null, 2, null] }
+  ];
+  var svg = document.getElementById("mood");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    svg.appendChild(e); return e;
+  }
+  [["좋음", 2], ["보통", 1], ["나쁨", 0]].forEach(function (r) {
+    el("line", { x1: 0, x2: W, y1: y(r[1]), y2: y(r[1]), stroke: "var(--grid)", "stroke-width": 1 });
+    el("text", { x: 8, y: y(r[1]) - 5, fill: "var(--muted)", "font-size": 11.5, "font-weight": 700 }, r[0]);
+  });
+  for (var i = 0; i < 8; i++) {
+    el("line", { x1: x(i), x2: x(i), y1: 10, y2: H - 8, stroke: "var(--grid2)", "stroke-width": 1 });
+  }
+  people.forEach(function (p) {
+    var pts = [];
+    p.v.forEach(function (v, i) {
+      if (v === null) { pts.push(null); return; }
+      if (Array.isArray(v)) {
+        pts.push({ x: x(i) - 30, y: y(v[0]) + p.off });
+        pts.push({ x: x(i) + 30, y: y(v[1]) + p.off });
+      } else pts.push({ x: x(i), y: y(v) + p.off });
+    });
+    var prev = null, gap = false;
+    pts.forEach(function (pt) {
+      if (pt === null) { if (prev) gap = true; return; }
+      if (prev) el("line", { x1: prev.x, y1: prev.y, x2: pt.x, y2: pt.y,
+        stroke: gap ? "var(--dash)" : p.color, "stroke-width": gap ? 1.5 : 3,
+        "stroke-dasharray": gap ? "5 5" : "none", "stroke-linecap": "round" });
+      prev = pt; gap = false;
+    });
+    pts.forEach(function (pt) {
+      if (pt) el("circle", { cx: pt.x, cy: pt.y, r: 5, fill: p.color, stroke: "var(--paper)", "stroke-width": 1.5 });
+    });
+  });
+
+  // ---------- 기분 글자 (단계마다 세 사람) ----------
+  var names = ["진솔", "권성윤", "문화평"];
+  var word = ["나쁨", "보통", "좋음"];
+  var mEl = document.getElementById("moodtxt");
+  for (var m = 0; m < 8; m++) {
+    var cell = document.createElement("div");
+    cell.className = "cell";
+    people.forEach(function (p, k) {
+      var v = p.v[m], txt, cls = "";
+      if (m === 7) { txt = "–"; cls = "none"; }
+      else if (v === null) { txt = (m === 5 && k < 2) ? "단계 없음" : "확인 못 함"; cls = "none"; }
+      else if (Array.isArray(v)) { txt = word[v[0]] + " → " + word[v[1]]; cls = v[0] === 0 ? "bad" : ""; }
+      else { txt = word[v]; cls = v === 2 ? "good" : (v === 0 ? "bad" : ""); }
+      cell.innerHTML += '<div class="who"><i class="dot" style="background:' + p.color + '"></i><span class="nm">' + names[k] +
+        '</span><span class="v ' + cls + '">' + txt + '</span></div>';
+    });
+    mEl.appendChild(cell);
+  }
+
+  // ---------- 불편한 점 (팀 의견 반영 후 6개) ----------
+  var pains = [
+    { p: 1, st: 1, t: "덜 알려져 있다, 더 알려졌으면 좋겠다", f: "2", fx: "+글·영상 3", s: "약", r: "#59 #106" },
+    { p: 3, st: 2, t: "차로 못 올라가 산길을 걸어야 한다 (차량 진입 통제)", f: "7", s: "강", r: "#6 #11 #20 #24 #29 #102 #134", top: 1 },
+    { p: 11, st: 3, t: "의재 작품·전시실이 적다, 볼 게 없다", f: "7", s: "강", r: "#19 #27 #38 #40 #94 #98 #111", top: 2 },
+    { p: 13, st: 4, t: "차·빵이 평범하다, 품격이 없다", f: "2", s: "강", r: "#98 #123", top: 3 },
+    { p: 17, st: 6, t: "카카오톡 선물하기가 없다", f: "1", s: "약", r: "#53" },
+    { p: 18, st: 6, t: "티백마다 차 양이 다르다", f: "1", s: "약", r: "#87" }
+  ];
+  var pEl = document.getElementById("pains");
+  for (var c = 0; c < 8; c++) {
+    var col = document.createElement("div");
+    col.className = "pains";
+    var list = pains.filter(function (x) { return x.st === c; });
+    if (!list.length) col.innerHTML = '<div class="empty">' + (stages[c].unknown ? "확인 못 함" : "—") + '</div>';
+    list.forEach(function (x) {
+      var d = document.createElement("div");
+      d.className = "pain" + (x.top ? " is-top" : "");
+      d.innerHTML =
+        '<div class="head"><span class="pid">P' + x.p + '</span>' +
+        (x.top ? '<span class="badge">TOP ' + x.top + '</span>' : '') + '</div>' +
+        '<div class="txt">' + x.t + '</div>' +
+        '<div class="chips"><span class="chip">리뷰 <b>' + x.f + '</b>건' + (x.fx ? ' (' + x.fx + ')' : '') + '</span>' +
+        '<span class="chip">강도 <b>' + x.s + '</b></span></div>' +
+        '<div class="refs">' + x.r + '</div>';
+      col.appendChild(d);
+    });
+    pEl.appendChild(col);
+  }
+
+  // ---------- Top 3 (pain-top3.md) ----------
+  var top3 = [
+    { b: "TOP 1", p: "P3", st: "2. 가는 길", t: "차로 못 올라가 산길을 걸어야 한다",
+      cnt: "7", avg: "3.75", q: "주차장에서 미술관 입구까지 어마어마한(?) 산길을 걸어올라가야 해서… (#6)" },
+    { b: "TOP 2", p: "P11", st: "3. 둘러보기", t: "의재 작품·전시실이 적다, 볼 게 없다",
+      cnt: "7", avg: "2.0", q: "작품감상하기엔 작품이 전시된 전시실이 많이 없어요~~ (#111)" },
+    { b: "TOP 3", p: "P13", st: "4. 쉬기·마시기", t: "차·빵이 평범하다, 품격이 없다",
+      cnt: "2", avg: "2.0", q: "차 한 잔도 품격도 없는 티백에 손톱만한 풀빵 하나. (#98)" }
+  ];
+  var tEl = document.getElementById("top3");
+  top3.forEach(function (t) {
+    var d = document.createElement("div");
+    d.className = "t3";
+    d.innerHTML =
+      '<div class="big"><b>' + t.cnt + '</b><span>건 · 평균 ' + t.avg + '점</span></div>' +
+      '<div class="head"><span class="badge">' + t.b + '</span>' + t.p + ' · ' + t.st + '</div>' +
+      '<h3>' + t.t + '</h3>' +
+      '<q>' + t.q + '</q>';
+    tEl.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>
