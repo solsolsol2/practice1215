@@ -1,14 +1,11 @@
-# Vercel에는 화면이 쓰는 index.html 하나만 올린다 (my-mvp.md · v0 원본은 올리지 않음)
-/*
-!index.html
+# Vercel에는 화면이 쓰는 index.html · vercel.json · webtoon · taste만 쓴다
+# 12/15: 예전 "/*" 후 "!index.html" 방식은 GitHub 연결 배포(Root Directory = 권성윤/mvp)에서
+#        저장소 맨 위 기준으로 적용돼 권성윤/ 폴더째 빠지는 바람에 빌드가 실패했다.
+#        그래서 맨 앞 "/" 없이, 올리지 않을 것만 이름으로 적는다 (CLI 배포 · Git 배포 둘 다 동작)
 
-# Analytics 주소(/8ebfab6fbc255c69/...)는 빌드를 거친 배포에만 붙어서 vercel.json도 올린다
-!vercel.json
-
-# 12/14 만나요 웹툰 그림 (index.html에 넣지 않고 따로 올림)
-!webtoon
-!webtoon/**
-
-# 12/14 맛봐요 사진 (상품 2 · 차밭 1)
-!taste
-!taste/**
+# 작업 원본 · 메모 (배포 화면에 쓰지 않음)
+v0/
+brew/
+my-mvp.md
+maru-setup.md
+build-log.md

@@ -16,3 +16,9 @@
 - 데려가요 · 설이 굿즈 카드 글을 목록 파일 대신 Supabase `items` 표에서 불러오게 바꿨다
 - 데려가요에 "설이와 한 잔, 어떠셨나요?" 칸을 더해, 누른 것이 Supabase `likes` 표에 한 줄씩 쌓이게 했다
 - 다시 배포하고 휴대폰 화면에서 눌러 `likes` 표에 쌓이는지 확인했다
+
+## 12/15
+
+- GitHub 저장소(practice1215)를 Vercel에 연결해 배포했더니 `cp: cannot stat 'index.html'`로 빌드가 실패했다
+- 원인: `.vercelignore`의 `/*` 규칙이 Git 배포에서는 저장소 맨 위 기준으로 적용돼 `권성윤/` 폴더째 빠졌다
+- `.vercelignore`를 올리지 않을 것(v0 · brew · 메모 md)만 적는 방식으로 바꿨다
